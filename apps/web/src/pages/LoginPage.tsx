@@ -113,7 +113,7 @@ export function LoginPage() {
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
           <img
             src="/logo.png"
-            alt="Caroá Cidades Inteligentes"
+            alt="Geo Gestão Municipal"
             style={{ height: 120, width: 'auto', objectFit: 'contain' }}
           />
           <p style={{ color: '#6b7280', fontSize: 12, marginTop: 8, marginBottom: 0 }}>
@@ -262,7 +262,7 @@ export function LoginPage() {
         </p>
 
         <p style={{ textAlign: 'center', marginTop: 12, fontSize: 11, color: '#9ca3af' }}>
-          Caroá Tecnologia © 2026
+          Geo Gestão Municipal © 2026
         </p>
       </div>
     </div>
