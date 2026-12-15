@@ -112,7 +112,7 @@ export function LoginPage() {
         {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
           <img
-            src="/logo.png"
+            src="/logo-geogestao.png"
             alt="Geo Gestão Municipal"
             style={{ height: 120, width: 'auto', objectFit: 'contain' }}
           />

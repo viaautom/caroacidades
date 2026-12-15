@@ -224,7 +224,7 @@ export function MainLayout() {
           padding: '14px 12px 12px', borderBottom: '1px solid rgba(255,255,255,0.1)',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         }}>
-          <img src="/logo.png" alt="Geo Gestão Municipal"
+          <img src="/logo-geogestao.png" alt="Geo Gestão Municipal"
             style={{ width: 130, height: 'auto', objectFit: 'contain' }} />
           {(perfil === 'ADMIN' || perfil === 'DESENVOLVEDOR') && (
             <button onClick={() => setPainelAberto(true)} title="Gestão do SIG"

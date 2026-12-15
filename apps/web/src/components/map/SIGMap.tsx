@@ -25,9 +25,8 @@ const TILE_CONFIGS: Record<BaseLayerId, { url: string; attribution: string; subd
     subdomains: ['a', 'b', 'c'],
   },
   google_maps: {
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: '© <a href="https://carto.com/">CARTO</a> © OpenStreetMap',
-    subdomains: ['a', 'b', 'c', 'd'],
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles © Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), NGCC, © OpenStreetMap contributors, and the GIS User Community',
   },
   google_satellite: {
     url: 'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
