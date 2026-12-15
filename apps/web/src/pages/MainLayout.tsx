@@ -206,7 +206,7 @@ export function MainLayout() {
 
       {/* Sidebar */}
       <aside style={{
-        width: 220, background: '#1e3a5f', color: 'white',
+        width: 220, background: 'white', color: '#1e3a5f',
         display: 'flex', flexDirection: 'column', flexShrink: 0,
         ...(isMobile ? {
           position: 'fixed', top: 0, left: 0, bottom: 0, zIndex: 300,
@@ -221,7 +221,7 @@ export function MainLayout() {
       }}>
         {/* Logo + engrenagem */}
         <div style={{
-          padding: '14px 12px 12px', borderBottom: '1px solid rgba(255,255,255,0.1)',
+          padding: '14px 12px 12px', borderBottom: '1px solid #e5e7eb',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         }}>
           <img src="/logo-geogestao.png" alt="Geo Gestão Municipal"
@@ -229,13 +229,13 @@ export function MainLayout() {
           {(perfil === 'ADMIN' || perfil === 'DESENVOLVEDOR') && (
             <button onClick={() => setPainelAberto(true)} title="Gestão do SIG"
               style={{
-                background: 'rgba(255,255,255,0.1)', border: 'none',
-                color: 'rgba(255,255,255,0.75)', width: 30, height: 30, borderRadius: 6,
+                background: '#eff6ff', border: 'none',
+                color: '#1e3a5f', width: 30, height: 30, borderRadius: 6,
                 cursor: 'pointer', fontSize: 16, display: 'flex', alignItems: 'center',
                 justifyContent: 'center', flexShrink: 0, transition: 'background 0.15s, color 0.15s',
               }}
-              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.2)'; e.currentTarget.style.color = 'white' }}
-              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = 'rgba(255,255,255,0.75)' }}
+              onMouseEnter={e => { e.currentTarget.style.background = '#dbeafe'; e.currentTarget.style.color = '#1d4ed8' }}
+              onMouseLeave={e => { e.currentTarget.style.background = '#eff6ff'; e.currentTarget.style.color = '#1e3a5f' }}
             >⚙</button>
           )}
         </div>
@@ -245,10 +245,10 @@ export function MainLayout() {
           {visibleItems.map(item => (
             <Link key={item.path} to={item.path} onClick={handleNavClick} style={{
               display: 'block', padding: '11px 16px', fontSize: 14,
-              color: location.pathname.startsWith(item.path) ? '#93c5fd' : 'rgba(255,255,255,0.8)',
+              color: location.pathname.startsWith(item.path) ? '#1d4ed8' : '#334e68',
               textDecoration: 'none',
-              background: location.pathname.startsWith(item.path) ? 'rgba(255,255,255,0.1)' : 'transparent',
-              borderLeft: location.pathname.startsWith(item.path) ? '3px solid #3b82f6' : '3px solid transparent',
+              background: location.pathname.startsWith(item.path) ? '#eff6ff' : 'transparent',
+              borderLeft: location.pathname.startsWith(item.path) ? '3px solid #2563eb' : '3px solid transparent',
             }}>
               {item.label}
             </Link>
@@ -256,7 +256,7 @@ export function MainLayout() {
         </nav>
 
         {/* Rodapé */}
-        <div style={{ padding: '12px 16px', borderTop: '1px solid rgba(255,255,255,0.1)', fontSize: 12 }}>
+        <div style={{ padding: '12px 16px', borderTop: '1px solid #e5e7eb', fontSize: 12 }}>
           <p style={{ margin: '0 0 2px', opacity: 0.6, fontSize: 11 }}>
             {PERFIL_LABEL[perfil ?? ''] ?? perfil}
           </p>
@@ -264,7 +264,7 @@ export function MainLayout() {
             {user?.user_metadata?.nome ?? user?.email}
           </p>
           <button onClick={handleLogout}
-            style={{ background: 'rgba(255,255,255,0.15)', border: 'none', color: 'white', padding: '8px 12px', borderRadius: 4, cursor: 'pointer', fontSize: 13, width: '100%' }}>
+            style={{ background: '#1e3a5f', border: 'none', color: 'white', padding: '8px 12px', borderRadius: 4, cursor: 'pointer', fontSize: 13, width: '100%' }}>
             Sair
           </button>
         </div>
