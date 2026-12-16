@@ -28,6 +28,7 @@ type MapState = {
   postesRefreshKey: number
   arvoresRefreshKey: number
   pendingTarget: PendingTarget | null
+  activeOrtofotoId: string | null
   lastDrawnGeometry: GeoJSON.Geometry | null
   initialCenter: [number, number]
   initialZoom: number
@@ -48,6 +49,7 @@ type MapState = {
   flyTo: (lat: number, lng: number, zoom?: number) => void
   flyToFeature: (lat: number, lng: number, layerId?: string, zoom?: number) => void
   setPendingTarget: (target: PendingTarget | null) => void
+  setActiveOrtofoto: (id: string | null) => void
   recentralizar: () => void
   setBairros: (bairros: BairroInfo[]) => void
   zoomToBairro: (bounds: [[number, number], [number, number]]) => void
@@ -72,6 +74,7 @@ export const useMapStore = create<MapState>((set, get) => ({
   postesRefreshKey: 0,
   arvoresRefreshKey: 0,
   pendingTarget: null,
+  activeOrtofotoId: null,
   lastDrawnGeometry: null,
   initialCenter: [-29.0803, -53.8389],
   initialZoom: 15,
@@ -115,6 +118,7 @@ export const useMapStore = create<MapState>((set, get) => ({
     }
   },
   setPendingTarget: (target) => set({ pendingTarget: target }),
+  setActiveOrtofoto: (id) => set({ activeOrtofotoId: id }),
   // req: botão "Recentralizar Mapa" — volta à visão inicial que destaca o município
   recentralizar: () => {
     const { map, flyTo, initialCenter, initialZoom } = get()
@@ -130,3 +134,7 @@ export const useMapStore = create<MapState>((set, get) => ({
   refreshArvores: () => set((state) => ({ arvoresRefreshKey: state.arvoresRefreshKey + 1 })),
   setLastDrawnGeometry: (geom) => set({ lastDrawnGeometry: geom }),
 }))
+
+export function isMapActive(map: LeafletMap | null): map is LeafletMap {
+  return Boolean(map && useMapStore.getState().map === map && map.getPane('tilePane'))
+}

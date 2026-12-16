@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import proj4 from 'proj4'
-import { useMapStore } from '../../store/map.store'
+import { isMapActive, useMapStore } from '../../store/map.store'
 import { useAuthStore } from '../../store/auth.store'
 import { useQueryClient } from '@tanstack/react-query'
 import api from '../../lib/api'
@@ -161,7 +161,7 @@ export function CamadasPanel() {
 
   // Restaurar camadas da sessão quando o mapa estiver pronto
   useEffect(() => {
-    if (!map || restorado.current) return
+    if (!isMapActive(map) || restorado.current) return
     restorado.current = true
     const cached = lerCache()
     if (!cached.length) return
@@ -184,7 +184,7 @@ export function CamadasPanel() {
   }
 
   function zoomTodosBairros() {
-    if (!map || !bairros.length) return
+    if (!isMapActive(map) || !bairros.length) return
     const bounds = bairros.reduce(
       (acc, b) => acc.extend(b.bounds),
       L.latLngBounds(bairros[0].bounds)
@@ -193,7 +193,7 @@ export function CamadasPanel() {
   }
 
   const carregarArquivo = useCallback(async (file: File) => {
-    if (!map) return
+    if (!isMapActive(map)) return
     setCarregando(true)
     setErro('')
 
@@ -238,6 +238,7 @@ export function CamadasPanel() {
           features = raw
         }
 
+        if (!isMapActive(map)) return
         if (!features.length) { setErro('Arquivo sem feições geométricas.'); return }
 
         const cor = proximaCor()

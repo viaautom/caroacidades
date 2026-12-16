@@ -4,7 +4,7 @@ import { Viewer } from 'mapillary-js'
 import 'mapillary-js/dist/mapillary.css'
 import { Viewer as PanoramaViewer } from '@photo-sphere-viewer/core'
 import '@photo-sphere-viewer/core/index.css'
-import { useMapStore } from '../../store/map.store'
+import { isMapActive, useMapStore } from '../../store/map.store'
 import api from '../../lib/api'
 
 // ─── configuração ─────────────────────────────────────────────────────────────
@@ -185,18 +185,41 @@ export function StreetView360() {
   const [fullscreen, setFullscreen]   = useState(false)
   const [ownPanoramas, setOwnPanoramas] = useState<Panorama[]>([])
   const coverageRef = useRef<L.LayerGroup | null>(null)
+  const coverageMapRef = useRef<L.Map | null>(null)
+  const coverageRequestRef = useRef(0)
   const posRef      = useRef<L.CircleMarker | null>(null)
+  const posMapRef   = useRef<L.Map | null>(null)
 
   const token = import.meta.env.VITE_MAPILLARY_TOKEN as string | undefined
   const open  = openData !== null
 
+  useEffect(() => () => {
+    coverageRequestRef.current += 1
+    const coverageMap = coverageMapRef.current
+    if (coverageRef.current && coverageMap?.hasLayer(coverageRef.current)) {
+      coverageMap.removeLayer(coverageRef.current)
+    }
+    const positionMap = posMapRef.current
+    if (posRef.current && positionMap?.hasLayer(posRef.current)) {
+      positionMap.removeLayer(posRef.current)
+    }
+  }, [])
+
   // ── Carregar e exibir pontos de cobertura no mapa ──────────────────────────
   async function mostrarCobertura() {
-    if (!map) return
+    if (!isMapActive(map)) return
     removerCobertura()
 
-    const group = L.layerGroup().addTo(map)
+    const requestId = ++coverageRequestRef.current
+    const mapInstance = map
+    const requestIsCurrent = () =>
+      coverageRequestRef.current === requestId &&
+      useMapStore.getState().map === mapInstance &&
+      Boolean(mapInstance.getPane('tilePane'))
+
+    const group = L.layerGroup().addTo(mapInstance)
     coverageRef.current = group
+    coverageMapRef.current = mapInstance
 
     // 1. Panoramas próprios do município
     let proprios: Panorama[] = DEMO
@@ -205,6 +228,7 @@ export function StreetView360() {
       const data: Panorama[] = res.data?.data ?? []
       if (data.length > 0) proprios = data
     } catch {}
+    if (!requestIsCurrent()) return
     setOwnPanoramas(proprios)
 
     adicionarPontosAoGrupo(group, proprios, '#f59e0b', (p) => {
@@ -221,6 +245,7 @@ export function StreetView360() {
           `&fields=id,computed_geometry&bbox=${minLng},${minLat},${maxLng},${maxLat}&limit=500`
         )
         const data = await res.json()
+        if (!requestIsCurrent()) return
         const imgs: Array<{ id: string; computed_geometry: { coordinates: [number, number] } }> = data.data ?? []
 
         const mapillaryPanoramas: Panorama[] = imgs.map(img => ({
@@ -259,8 +284,19 @@ export function StreetView360() {
   }
 
   function removerCobertura() {
-    if (coverageRef.current && map) { map.removeLayer(coverageRef.current); coverageRef.current = null }
-    if (posRef.current && map)      { map.removeLayer(posRef.current);      posRef.current = null }
+    coverageRequestRef.current += 1
+    const coverageMap = coverageMapRef.current
+    if (coverageRef.current && coverageMap?.hasLayer(coverageRef.current)) {
+      coverageMap.removeLayer(coverageRef.current)
+    }
+    coverageRef.current = null
+    coverageMapRef.current = null
+    const positionMap = posMapRef.current
+    if (posRef.current && positionMap?.hasLayer(posRef.current)) {
+      positionMap.removeLayer(posRef.current)
+    }
+    posRef.current = null
+    posMapRef.current = null
   }
 
   function handlePegmanClick() {
@@ -273,7 +309,7 @@ export function StreetView360() {
 
   // ── Clique no mapa (pegman ativo) ─────────────────────────────────────────
   useEffect(() => {
-    if (!map || !pegmanActive) return
+    if (!isMapActive(map) || !pegmanActive) return
 
     const onClick = (e: L.LeafletMouseEvent) => {
       const { lat, lng } = e.latlng
@@ -314,19 +350,25 @@ export function StreetView360() {
   function abrirEm(lat: number, lng: number, imageId: string | null, urlPanorama: string | null = null, heading = 0) {
     setOpenData({ lat, lng, imageId, urlPanorama, heading })
     setPegmanActive(false)
-    if (map) map.getContainer().style.cursor = ''
+    if (isMapActive(map)) map.getContainer().style.cursor = ''
     removerCobertura()
 
-    if (map) {
+    if (isMapActive(map)) {
       posRef.current = L.circleMarker([lat, lng], {
         radius: 9, color: 'white', weight: 3, fillColor: '#1a73e8', fillOpacity: 1,
       }).addTo(map)
+      posMapRef.current = map
     }
   }
 
   function fecharViewer() {
     setOpenData(null); setFullscreen(false)
-    if (posRef.current && map) { map.removeLayer(posRef.current); posRef.current = null }
+    const positionMap = posMapRef.current
+    if (posRef.current && positionMap?.hasLayer(posRef.current)) {
+      positionMap.removeLayer(posRef.current)
+    }
+    posRef.current = null
+    posMapRef.current = null
     setPegmanActive(false)
   }
 

@@ -31,8 +31,26 @@ services:
       SUPABASE_SERVICE_ROLE_KEY: '${SUPABASE_SERVICE_ROLE_KEY}'
       SUPABASE_JWT_SECRET: '${SUPABASE_JWT_SECRET}'
       SUPABASE_STORAGE_BUCKET: 'sigweb'
+      RASTER_WORKER_URL: 'http://raster-worker:8000'
+      RASTER_WORKER_TOKEN: '${RASTER_WORKER_TOKEN:?Configure RASTER_WORKER_TOKEN in Dokploy}'
     ports:
       - '3001:3001'
+    restart: unless-stopped
+    networks:
+      - dokploy-network
+
+  raster-worker:
+    build:
+      context: .
+      dockerfile: apps/raster-worker/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:5432/${DB_NAME}
+      SUPABASE_URL: '${SUPABASE_URL}'
+      SUPABASE_SERVICE_ROLE_KEY: '${SUPABASE_SERVICE_ROLE_KEY}'
+      SUPABASE_STORAGE_BUCKET: 'sigweb'
+      RASTER_WORKER_TOKEN: '${RASTER_WORKER_TOKEN:?Configure RASTER_WORKER_TOKEN in Dokploy}'
+    volumes:
+      - ortofotos-processing:/tmp/ortofotos
     restart: unless-stopped
     networks:
       - dokploy-network
@@ -59,4 +77,7 @@ services:
 networks:
   dokploy-network:
     external: true
+
+volumes:
+  ortofotos-processing:
 

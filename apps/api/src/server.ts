@@ -36,6 +36,7 @@ import { permissoesRoutes, MIGRATION_PERMISSOES } from './routes/admin/permissoe
 import { sinterRoutes } from './routes/admin/sinter'
 import { devRoutes } from './routes/admin/dev'
 import { configuracoesRoutes, MIGRATION_CONFIGURACOES } from './routes/admin/configuracoes'
+import { ortofotosRoutes, MIGRATION_ORTOFOTOS } from './routes/cartografia/ortofotos'
 
 const app = Fastify({
   logger: {
@@ -99,6 +100,7 @@ async function bootstrap() {
   await app.register(devRoutes,         { prefix })
   await app.register(anotacoesRoutes,   { prefix: `${prefix}/anotacoes` })
   await app.register(configuracoesRoutes, { prefix: `${prefix}/admin/configuracoes` })
+  await app.register(ortofotosRoutes, { prefix })
 
   // Auto-cadastro de cidadão (req 11): qualquer pessoa pode criar sua própria
   // conta com perfil CIDADAO — sem depender de um ADMIN para provisioná-la.
@@ -278,6 +280,9 @@ async function bootstrap() {
   )
   dbQuery(MIGRATION_CONFIGURACOES).catch(err =>
     console.error('Erro na migração MIGRATION_CONFIGURACOES:', err)
+  )
+  dbQuery(MIGRATION_ORTOFOTOS).catch(err =>
+    app.log.warn({ err }, 'Migration ortofotos skipped')
   )
 
   // -- INJETADO PARA CORRIGIR O BANCO ANTIGO (sigweb-db) --

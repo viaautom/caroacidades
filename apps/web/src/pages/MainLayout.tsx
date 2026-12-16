@@ -37,6 +37,8 @@ const PERFIL_LABEL: Record<string, string> = {
   SETOR_PROJETOS: 'Setor de Projetos', FISCAL_CAMPO: 'Fiscal de Campo', CIDADAO: 'Cidadão',
 }
 
+const LAYOUT_EXPERIMENTAL_KEY = 'sigweb_layout_experimental'
+
 type Notificacao = {
   id: string
   tipo: string
@@ -141,6 +143,21 @@ export function MainLayout() {
   const isMobile = useIsMobile()
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 768)
   const [painelAberto, setPainelAberto] = useState(false)
+  const [layoutExperimental, setLayoutExperimental] = useState(
+    () => import.meta.env.DEV && localStorage.getItem(LAYOUT_EXPERIMENTAL_KEY) === 'true'
+  )
+
+  useEffect(() => {
+    const syncLayout = () => {
+      setLayoutExperimental(import.meta.env.DEV && localStorage.getItem(LAYOUT_EXPERIMENTAL_KEY) === 'true')
+    }
+    window.addEventListener('sigweb-layout-experimental-change', syncLayout)
+    window.addEventListener('storage', syncLayout)
+    return () => {
+      window.removeEventListener('sigweb-layout-experimental-change', syncLayout)
+      window.removeEventListener('storage', syncLayout)
+    }
+  }, [])
 
   // Fetch initial map center/zoom on mount — o mapa só é criado depois que
   // isso resolve (ver SIGMap.tsx), pra não mostrar a visão padrão e "pular"
@@ -197,8 +214,15 @@ export function MainLayout() {
     if (isMobile) setSidebarOpen(false)
   }
 
+  function handleExperimentalLayoutChange(enabled: boolean) {
+    if (!import.meta.env.DEV) return
+    localStorage.setItem(LAYOUT_EXPERIMENTAL_KEY, String(enabled))
+    window.dispatchEvent(new Event('sigweb-layout-experimental-change'))
+  }
+
   return (
-    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', fontFamily: 'system-ui, sans-serif' }}>
+    <div className={`sigweb-app-shell${layoutExperimental ? ' layout-experimental' : ''}`}
+      style={{ display: 'flex', height: '100vh', overflow: 'hidden', fontFamily: 'system-ui, sans-serif' }}>
       {isMobile && sidebarOpen && (
         <div onClick={() => setSidebarOpen(false)}
           style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 200 }} />
@@ -328,7 +352,11 @@ export function MainLayout() {
               </button>
             </div>
             <div style={{ flex: 1, overflow: 'hidden' }}>
-              <GestaoSIGPage onPreview={(p: PerfilKey) => { setPreviewPerfil(p); setPainelAberto(false) }} />
+              <GestaoSIGPage
+                onPreview={(p: PerfilKey) => { setPreviewPerfil(p); setPainelAberto(false) }}
+                experimentalLayoutEnabled={layoutExperimental}
+                onExperimentalLayoutChange={handleExperimentalLayoutChange}
+              />
             </div>
           </div>
         </>

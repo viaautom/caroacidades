@@ -47,14 +47,33 @@ services:
       SUPABASE_SERVICE_ROLE_KEY: '${SUPABASE_SERVICE_ROLE_KEY}'
       SUPABASE_JWT_SECRET: '${SUPABASE_JWT_SECRET}'
       SUPABASE_STORAGE_BUCKET: '${SUPABASE_STORAGE_BUCKET}'
+      RASTER_WORKER_URL: http://raster-worker:8000
+      RASTER_WORKER_TOKEN: '${RASTER_WORKER_TOKEN:-local-raster-worker-token}'
       DEV_WIPE_PASSWORD: 'C@roa43v1'
     ports:
       - '3001:3001'
     volumes:
       - ./apps/api/src:/app/src  # Hot reload em dev
 
+  raster-worker:
+    build:
+      context: .
+      dockerfile: apps/raster-worker/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://sigweb:sigweb_local@db:5432/sigweb
+      SUPABASE_URL: '${SUPABASE_URL}'
+      SUPABASE_SERVICE_ROLE_KEY: '${SUPABASE_SERVICE_ROLE_KEY}'
+      SUPABASE_STORAGE_BUCKET: '${SUPABASE_STORAGE_BUCKET:-sigweb}'
+      RASTER_WORKER_TOKEN: '${RASTER_WORKER_TOKEN:-local-raster-worker-token}'
+    volumes:
+      - ortofotos-processing:/tmp/ortofotos
+
 volumes:
   pgdata:
+  ortofotos-processing:
 
 networks:
   default:

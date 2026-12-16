@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import L from 'leaflet'
 import 'leaflet.vectorgrid'
 import { useQuery } from '@tanstack/react-query'
-import { useMapStore } from '../../store/map.store'
+import { isMapActive, useMapStore } from '../../store/map.store'
 import { useStyleStore } from '../../store/style.store'
 import api from '../../lib/api'
 
@@ -118,7 +118,7 @@ export function MVTLayer() {
   })
 
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
 
     // mvtRefreshKey força re-criação do layer após salvar nova parcela (cache-buster na URL)
     const pref = useStyleStore.getState().layerPrefs['parcelas']
@@ -172,7 +172,7 @@ export function MVTLayer() {
 
   // Camada de edificações (quando ativa) — coloridas por situação (req 20/21/26)
   useEffect(() => {
-    if (!map || !activeLayers.includes('edificacoes')) return
+    if (!isMapActive(map) || !activeLayers.includes('edificacoes')) return
 
     const pref = useStyleStore.getState().layerPrefs['edificacoes']
     const baseColor = pref?.color
@@ -203,7 +203,7 @@ export function MVTLayer() {
   // Camada de postes (quando ativa) — click → selectPoste (req 59, 64, 69)
   // postesRefreshKey garante que tiles são recarregados após criar/atualizar OS (req 61, 66)
   useEffect(() => {
-    if (!map || !activeLayers.includes('postes')) return
+    if (!isMapActive(map) || !activeLayers.includes('postes')) return
 
     const postesLayer = (L as any).vectorGrid?.protobuf(
       `${PG_TILESERV}/sigweb.postes/{z}/{x}/{y}.pbf?v=${postesRefreshKey}`,
@@ -234,7 +234,7 @@ export function MVTLayer() {
 
   // Camada de recadastramento (req 07) — parcelas coloridas por situação do BIC mais recente
   useEffect(() => {
-    if (!map || !activeLayers.includes('recadastramento')) return
+    if (!isMapActive(map) || !activeLayers.includes('recadastramento')) return
 
     const recLayer = (L as any).vectorGrid?.protobuf(
       `${PG_TILESERV}/sigweb.v_parcelas_recadastramento/{z}/{x}/{y}.pbf`,
@@ -258,7 +258,7 @@ export function MVTLayer() {
 
   // Camada de lotes em processo de REURB (req 207) — coloridos pela situação do processo
   useEffect(() => {
-    if (!map || !activeLayers.includes('reurb')) return
+    if (!isMapActive(map) || !activeLayers.includes('reurb')) return
 
     const reurbLayer = (L as any).vectorGrid?.protobuf(
       `${PG_TILESERV}/sigweb.v_lotes_reurb/{z}/{x}/{y}.pbf`,
@@ -282,7 +282,7 @@ export function MVTLayer() {
 
   // Camadas WMS externas/temáticas ativas (req 22)
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
     const ativas = camadasWms.filter(c => activeLayers.includes(`wms:${c.id}`))
     const layers = ativas.map(c => L.tileLayer.wms(c.url, {
       layers: c.camada_wms,
@@ -298,7 +298,7 @@ export function MVTLayer() {
   // Coloridas por situação: verde=normal, laranja=com_solicitacao, azul=em_manutencao (req 77, 82)
   // arvoresRefreshKey garante reload após criar/atualizar OS
   useEffect(() => {
-    if (!map || !activeLayers.includes('arvores')) return
+    if (!isMapActive(map) || !activeLayers.includes('arvores')) return
 
     const arvoresLayer = (L as any).vectorGrid?.protobuf(
       `${PG_TILESERV}/sigweb.arvores/{z}/{x}/{y}.pbf?v=${arvoresRefreshKey}`,

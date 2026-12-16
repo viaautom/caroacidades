@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
-import { useMapStore, type BaseLayerId } from '../../store/map.store'
+import { isMapActive, useMapStore, type BaseLayerId } from '../../store/map.store'
 
 const LAYERS: { id: BaseLayerId; label: string }[] = [
   { id: 'osm',              label: 'Mapa' },
@@ -20,7 +20,7 @@ export function BaseLayerSwitcher() {
     L.DomEvent.disableScrollPropagation(containerRef.current)
   }, [])
 
-  if (!map) return null
+  if (!isMapActive(map)) return null
 
   return (
     <div

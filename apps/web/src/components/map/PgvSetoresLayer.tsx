@@ -3,7 +3,7 @@ import L from 'leaflet'
 import '@geoman-io/leaflet-geoman-free'
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useMapStore } from '../../store/map.store'
+import { isMapActive, useMapStore } from '../../store/map.store'
 import { useAuthStore } from '../../store/auth.store'
 import api from '../../lib/api'
 import toast from 'react-hot-toast'
@@ -74,7 +74,7 @@ export function PgvSetoresLayer() {
 
   // Setores existentes — polígonos
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
     const features = setores
       .filter(s => s.geometry)
       .map(s => ({ type: 'Feature' as const, geometry: s.geometry!, properties: { nome: s.nome } }))
@@ -88,7 +88,7 @@ export function PgvSetoresLayer() {
 
   // Polos valorizantes existentes — marcadores
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
     const group = L.layerGroup()
     for (const p of polos) {
       if (!p.geometry || p.geometry.type !== 'Point') continue
@@ -129,7 +129,7 @@ export function PgvSetoresLayer() {
   })
 
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
     const group = L.layerGroup()
     for (const a of amostras) {
       if (!a.geometry || a.geometry.type !== 'Point') continue
@@ -170,7 +170,7 @@ export function PgvSetoresLayer() {
   // Captura a geometria desenhada: polígono → novo setor, marcador → novo
   // polo ou nova amostra, dependendo do modo ativo
   useEffect(() => {
-    if (!map || !podeDesenhar) return
+    if (!isMapActive(map) || !podeDesenhar) return
     const onCreated = (e: any) => {
       if (e.shape === 'Polygon') {
         const geojson = (e.layer as L.Polygon).toGeoJSON() as GeoJSON.Feature<GeoJSON.Polygon>

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
-import { useMapStore } from '../../store/map.store'
+import { isMapActive, useMapStore } from '../../store/map.store'
 import api from '../../lib/api'
 
 type FaceQuadra = {
@@ -34,7 +34,8 @@ export function PgvLayer() {
   const layerRef = useRef<L.GeoJSON | null>(null)
 
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
+    let cancelled = false
 
     const active = activeLayers.includes('pgv')
 
@@ -49,8 +50,9 @@ export function PgvLayer() {
     if (layerRef.current) return
 
     api.get<FaceQuadra[]>('/pgv/faces-quadra').then(res => {
+      if (cancelled || !isMapActive(map)) return
       const faces = res.data ?? []
-      if (!faces.length || !map) return
+      if (!faces.length) return
 
       const valores = faces.map(f => f.valor_calculado)
       const min = Math.min(...valores)
@@ -94,6 +96,7 @@ export function PgvLayer() {
     })
 
     return () => {
+      cancelled = true
       if (layerRef.current) {
         map.removeLayer(layerRef.current)
         layerRef.current = null

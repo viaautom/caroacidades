@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
-import { useMapStore } from '../../store/map.store'
+import { isMapActive, useMapStore } from '../../store/map.store'
 
 type Mode = 'off' | 'distance' | 'area' | 'elevation'
 
@@ -96,7 +96,7 @@ export function MeasureToolbar() {
 
   // Cleanup when mode changes or component unmounts
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
     if (!layerRef.current) {
       layerRef.current = L.layerGroup().addTo(map)
     }
@@ -107,7 +107,7 @@ export function MeasureToolbar() {
 
   // Draw lines/polygon as user adds points
   useEffect(() => {
-    if (!map || !layerRef.current) return
+    if (!isMapActive(map) || !layerRef.current) return
     layerRef.current.clearLayers()
     if (points.length === 0) return
 
@@ -152,7 +152,7 @@ export function MeasureToolbar() {
 
   // Map click handler
   useEffect(() => {
-    if (!map || mode === 'off') return
+    if (!isMapActive(map) || mode === 'off') return
     map.getContainer().style.cursor = 'crosshair'
 
     function onClick(e: L.LeafletMouseEvent) {

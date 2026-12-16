@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
-import { useMapStore } from '../../store/map.store'
+import { isMapActive, useMapStore } from '../../store/map.store'
 import api from '../../lib/api'
 
 const STYLE: L.PathOptions = {
@@ -21,7 +21,8 @@ export function BairrosLayer() {
   const layerRef = useRef<L.GeoJSON | null>(null)
 
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
+    let cancelled = false
 
     const active = activeLayers.includes('bairros')
 
@@ -36,8 +37,9 @@ export function BairrosLayer() {
     if (layerRef.current) return
 
     api.get('/bairros').then(res => {
+      if (cancelled || !isMapActive(map)) return
       const bairros: any[] = res.data?.data ?? []
-      if (!bairros.length || !map) return
+      if (!bairros.length) return
 
       const features = bairros
         .filter(b => b.geometry)
@@ -81,6 +83,7 @@ export function BairrosLayer() {
     })
 
     return () => {
+      cancelled = true
       if (layerRef.current) {
         map.removeLayer(layerRef.current)
         layerRef.current = null

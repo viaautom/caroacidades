@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useMapStore } from '../../store/map.store'
+import { isMapActive, useMapStore } from '../../store/map.store'
 import proj4 from 'proj4'
 
 proj4.defs('EPSG:31982', '+proj=utm +zone=22 +south +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs')
@@ -9,7 +9,7 @@ export function MouseCoordinates() {
   const [coords, setCoords] = useState<{ x: number, y: number, lat: number, lng: number } | null>(null)
 
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
 
     const onMouseMove = (e: any) => {
       const lat = e.latlng.lat

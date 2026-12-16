@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
-import { useMapStore } from '../../store/map.store'
+import { isMapActive, useMapStore } from '../../store/map.store'
 import { fetchStaticMapFromBounds } from '../../lib/staticMap'
 
 export function PrintControl() {
@@ -12,7 +12,7 @@ export function PrintControl() {
   const clickCountRef = useRef(0)
 
   useEffect(() => {
-    if (!map || !active) return
+    if (!isMapActive(map) || !active) return
     const m = map
     m.getContainer().style.cursor = 'crosshair'
     clickCountRef.current = 0

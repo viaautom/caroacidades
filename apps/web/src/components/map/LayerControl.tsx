@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMapStore } from '../../store/map.store'
+import { isMapActive, useMapStore } from '../../store/map.store'
 import { useAuthStore } from '../../store/auth.store'
 import { useStyleStore } from '../../store/style.store'
 import api from '../../lib/api'
@@ -130,7 +130,7 @@ export function LayerControl() {
   }
 
   function zoomToCamada(boundsGeoJSON: any) {
-    if (!map || !boundsGeoJSON) return
+    if (!isMapActive(map) || !boundsGeoJSON) return
     try {
       const layer = L.geoJSON(boundsGeoJSON)
       map.fitBounds(layer.getBounds(), { padding: [40, 40], maxZoom: 18, animate: true })

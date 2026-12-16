@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Upload } from 'tus-js-client'
 import api from '../lib/api'
 import { useMapStore } from '../store/map.store'
+import { useAuthStore } from '../store/auth.store'
+import { supabase } from '../lib/supabase'
 import toast from 'react-hot-toast'
 
 type ParcelaListItem = {
@@ -12,6 +15,56 @@ type ParcelaListItem = {
   logradouro: string | null
   quadra_codigo: string | null
   area_m2: number | null
+}
+
+type OrtofotoItem = {
+  id: string
+  nome: string
+  status: 'uploaded' | 'processing' | 'ready' | 'failed'
+  bounds: { west: number; south: number; east: number; north: number } | null
+  tamanho_bytes: number
+  error: string | null
+  created_at: string
+}
+
+const MAX_ORTOFOTO_BYTES = 1024 * 1024 * 1024
+
+function uploadGeoTiff(file: File, id: string, userId: string, accessToken: string, onProgress: (progress: number) => void) {
+  const endpoint = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/upload/resumable`
+  const sourcePath = `ortofotos/source/${userId}/${id}.tif`
+
+  return new Promise<void>((resolve, reject) => {
+    const upload = new Upload(file, {
+      endpoint,
+      retryDelays: [0, 3000, 5000, 10_000, 20_000],
+      chunkSize: 6 * 1024 * 1024,
+      uploadDataDuringCreation: true,
+      removeFingerprintOnSuccess: true,
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+        'x-upsert': 'true',
+      },
+      metadata: {
+        bucketName: import.meta.env.VITE_SUPABASE_STORAGE_BUCKET ?? 'sigweb',
+        objectName: sourcePath,
+        contentType: 'image/tiff',
+        cacheControl: '3600',
+      },
+      onProgress: (sent, total) => onProgress(Math.round((sent / total) * 100)),
+      onError: reject,
+      onSuccess: () => resolve(),
+    })
+
+    upload.findPreviousUploads().then((previous) => {
+      const resumable = previous.find((item) =>
+        item.metadata.objectName === sourcePath &&
+        item.metadata.bucketName === (import.meta.env.VITE_SUPABASE_STORAGE_BUCKET ?? 'sigweb')
+      )
+      if (resumable) upload.resumeFromPreviousUpload(resumable)
+      upload.start()
+    }).catch(reject)
+  })
 }
 
 const inputSt: React.CSSProperties = {
@@ -36,11 +89,109 @@ function centroidFromGeoJSON(geometry: any): [number, number] | null {
 
 export function BancoDadosPage() {
   const navigate = useNavigate()
-  const { selectParcela, setPendingTarget } = useMapStore()
+  const qc = useQueryClient()
+  const { selectParcela, setPendingTarget, setActiveOrtofoto } = useMapStore()
+  const user = useAuthStore(state => state.user)
+  const perfil = useAuthStore(state => state.perfil)
   const [search, setSearch] = useState('')
   const [bairroFiltro, setBairroFiltro] = useState('')
   const [logradouroFiltro, setLogradouroFiltro] = useState('')
   const [loadingMapId, setLoadingMapId] = useState<string | null>(null)
+  const [arquivoOrtofoto, setArquivoOrtofoto] = useState<File | null>(null)
+  const [nomeOrtofoto, setNomeOrtofoto] = useState('')
+  const [enviandoOrtofoto, setEnviandoOrtofoto] = useState(false)
+  const [progressoOrtofoto, setProgressoOrtofoto] = useState(0)
+  const [acaoOrtofotoId, setAcaoOrtofotoId] = useState<string | null>(null)
+  const ortofotoInputRef = useRef<HTMLInputElement>(null)
+  const podeGerenciarOrtofotos = perfil === 'ADMIN' || perfil === 'FISCAL_TRIBUTARIO' || perfil === 'DESENVOLVEDOR'
+
+  const {
+    data: ortofotos = [],
+    isLoading: carregandoOrtofotos,
+    isError: erroOrtofotos,
+  } = useQuery<OrtofotoItem[]>({
+    queryKey: ['ortofotos'],
+    queryFn: () => api.get('/ortofotos').then((r) => r.data),
+    refetchInterval: (query) =>
+      query.state.data?.some((item) => item.status === 'uploaded' || item.status === 'processing') ? 3000 : false,
+  })
+
+  useEffect(() => {
+    if (erroOrtofotos) toast.error('Erro ao carregar ortofotos')
+  }, [erroOrtofotos])
+
+  async function handleEnviarOrtofoto() {
+    if (!arquivoOrtofoto || !user) return
+    if (arquivoOrtofoto.size > MAX_ORTOFOTO_BYTES) {
+      toast.error('O limite por arquivo é 1 GB.')
+      return
+    }
+    if (!/\.tiff?$/i.test(arquivoOrtofoto.name)) {
+      toast.error('Selecione um arquivo GeoTIFF (.tif ou .tiff).')
+      return
+    }
+
+    const id = crypto.randomUUID()
+    const resumeKey = `ortofoto-upload:${arquivoOrtofoto.name}:${arquivoOrtofoto.size}:${arquivoOrtofoto.lastModified}`
+    const previousId = localStorage.getItem(resumeKey)
+    const uploadId = previousId ?? id
+    localStorage.setItem(resumeKey, uploadId)
+    setEnviandoOrtofoto(true)
+    setProgressoOrtofoto(0)
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) throw new Error('Sua sessão expirou. Entre novamente para enviar o arquivo.')
+      await uploadGeoTiff(arquivoOrtofoto, uploadId, user.id, session.access_token, setProgressoOrtofoto)
+      await api.post('/ortofotos', {
+        id: uploadId,
+        nome: nomeOrtofoto.trim() || arquivoOrtofoto.name.replace(/\.tiff?$/i, ''),
+        tamanhoBytes: arquivoOrtofoto.size,
+      })
+      localStorage.removeItem(resumeKey)
+      toast.success('Upload concluído. A conversão para COG seguirá em segundo plano.')
+      setArquivoOrtofoto(null)
+      setNomeOrtofoto('')
+      if (ortofotoInputRef.current) ortofotoInputRef.current.value = ''
+      await qc.invalidateQueries({ queryKey: ['ortofotos'] })
+    } catch (error) {
+      const message = (error as { response?: { data?: { error?: string } } })?.response?.data?.error
+      toast.error(message ?? 'Falha no envio. O upload retomável pode continuar ao selecionar o mesmo arquivo novamente.')
+      await qc.invalidateQueries({ queryKey: ['ortofotos'] })
+    } finally {
+      setEnviandoOrtofoto(false)
+    }
+  }
+
+  async function reprocessarOrtofoto(id: string) {
+    setAcaoOrtofotoId(id)
+    try {
+      await api.post(`/ortofotos/${id}/reprocessar`)
+      toast.success('Conversão reiniciada.')
+      await qc.invalidateQueries({ queryKey: ['ortofotos'] })
+    } catch (error) {
+      const message = (error as { response?: { data?: { error?: string } } })?.response?.data?.error
+      toast.error(message ?? 'Não foi possível reiniciar a conversão.')
+    } finally {
+      setAcaoOrtofotoId(null)
+    }
+  }
+
+  async function excluirOrtofoto(item: OrtofotoItem) {
+    if (!window.confirm(`Excluir o ortofoto "${item.nome}"?`)) return
+    setAcaoOrtofotoId(item.id)
+    try {
+      await api.delete(`/ortofotos/${item.id}`)
+      if (useMapStore.getState().activeOrtofotoId === item.id) setActiveOrtofoto(null)
+      toast.success('Ortofoto excluído.')
+      await qc.invalidateQueries({ queryKey: ['ortofotos'] })
+    } catch (error) {
+      const message = (error as { response?: { data?: { error?: string } } })?.response?.data?.error
+      toast.error(message ?? 'Não foi possível excluir o ortofoto.')
+    } finally {
+      setAcaoOrtofotoId(null)
+    }
+  }
 
   async function handleVerNoMapa(parcelaId: string) {
     setLoadingMapId(parcelaId)
@@ -97,6 +248,89 @@ export function BancoDadosPage() {
           Clique em uma linha para abrir o detalhamento da parcela.
         </p>
       </div>
+
+      <section style={{ marginBottom: 24, padding: 18, background: 'white', border: '1px solid #e2e8f0', borderRadius: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: 18, color: '#1e3a5f' }}>Ortomosaicos e imageamento</h2>
+            <p style={{ margin: '6px 0 0', fontSize: 13, color: '#64748b' }}>
+              Envie GeoTIFFs georreferenciados. O servidor os converte para COG antes de exibir no mapa.
+            </p>
+          </div>
+          {podeGerenciarOrtofotos && (
+            <button type="button" onClick={() => ortofotoInputRef.current?.click()} disabled={enviandoOrtofoto}
+              style={{ padding: '9px 14px', border: 0, borderRadius: 7, background: '#2563eb', color: 'white', cursor: 'pointer', fontWeight: 600 }}>
+              Selecionar GeoTIFF
+            </button>
+          )}
+        </div>
+
+        {podeGerenciarOrtofotos && (
+          <>
+            <input ref={ortofotoInputRef} type="file" accept=".tif,.tiff,image/tiff" hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0] ?? null
+                setArquivoOrtofoto(file)
+                setNomeOrtofoto(file?.name.replace(/\.tiff?$/i, '') ?? '')
+              }} />
+            {arquivoOrtofoto && (
+              <div style={{ display: 'flex', gap: 10, alignItems: 'end', flexWrap: 'wrap', marginTop: 14 }}>
+                <div style={{ flex: '1 1 240px' }}>
+                  <label style={{ display: 'block', marginBottom: 5, fontSize: 12, color: '#475569' }}>Nome no mapa</label>
+                  <input value={nomeOrtofoto} onChange={(event) => setNomeOrtofoto(event.target.value)}
+                    style={{ ...inputSt, maxWidth: 'none' }} maxLength={200} />
+                </div>
+                <span style={{ fontSize: 12, color: '#64748b' }}>
+                  {arquivoOrtofoto.name} · {(arquivoOrtofoto.size / (1024 * 1024)).toFixed(1)} MB
+                </span>
+                <button type="button" onClick={handleEnviarOrtofoto} disabled={enviandoOrtofoto}
+                  style={{ ...pillSt, borderColor: '#93c5fd', color: '#1d4ed8', opacity: enviandoOrtofoto ? 0.6 : 1 }}>
+                  {enviandoOrtofoto ? `Enviando ${progressoOrtofoto}%` : 'Enviar e converter'}
+                </button>
+              </div>
+            )}
+            {enviandoOrtofoto && (
+              <progress value={progressoOrtofoto} max={100} style={{ width: '100%', marginTop: 10 }} />
+            )}
+            <p style={{ margin: '10px 0 0', fontSize: 12, color: '#64748b' }}>
+              Limite: 1 GB por arquivo. Configure o bucket privado do Supabase para pelo menos 2 GB e reserve 3 GB livres no volume temporário do servidor.
+            </p>
+          </>
+        )}
+
+        <div style={{ display: 'grid', gap: 8, marginTop: 16 }}>
+          {carregandoOrtofotos && <span style={{ color: '#64748b', fontSize: 13 }}>Carregando ortofotos...</span>}
+          {!carregandoOrtofotos && ortofotos.length === 0 && (
+            <span style={{ color: '#94a3b8', fontSize: 13 }}>Nenhum ortofoto enviado.</span>
+          )}
+          {ortofotos.map((item) => (
+            <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 12px', border: '1px solid #e2e8f0', borderRadius: 8 }}>
+              <strong style={{ flex: '1 1 180px', color: '#1e3a5f', fontSize: 13 }}>{item.nome}</strong>
+              <span style={{ color: item.status === 'ready' ? '#15803d' : item.status === 'failed' ? '#b91c1c' : '#a16207', fontSize: 12 }}>
+                {item.status === 'ready' ? 'Pronto' : item.status === 'failed' ? 'Falha na conversão' : 'Convertendo...'}
+              </span>
+              <span style={{ color: '#64748b', fontSize: 12 }}>{(Number(item.tamanho_bytes) / (1024 * 1024)).toFixed(1)} MB</span>
+              {item.status === 'ready' && (
+                <button type="button" onClick={() => {
+                  setActiveOrtofoto(item.id)
+                  navigate('/mapa')
+                }} style={{ ...pillSt, padding: '5px 10px', color: '#1d4ed8' }}>
+                  Ver no mapa
+                </button>
+              )}
+              {podeGerenciarOrtofotos && item.status === 'failed' && (
+                <button type="button" disabled={acaoOrtofotoId === item.id} onClick={() => reprocessarOrtofoto(item.id)}
+                  style={{ ...pillSt, padding: '5px 10px' }}>Tentar novamente</button>
+              )}
+              {podeGerenciarOrtofotos && item.status !== 'processing' && (
+                <button type="button" disabled={acaoOrtofotoId === item.id} onClick={() => excluirOrtofoto(item)}
+                  style={{ ...pillSt, padding: '5px 10px', color: '#b91c1c' }}>Excluir</button>
+              )}
+              {item.error && <small style={{ flexBasis: '100%', color: '#b91c1c' }}>{item.error}</small>}
+            </div>
+          ))}
+        </div>
+      </section>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 22, alignItems: 'end' }}>
         <div style={{ minWidth: 0 }}>

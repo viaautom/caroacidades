@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import { useQuery } from '@tanstack/react-query'
-import { useMapStore } from '../../store/map.store'
+import { isMapActive, useMapStore } from '../../store/map.store'
 import { useStyleStore } from '../../store/style.store'
 import api from '../../lib/api'
 
@@ -35,7 +35,7 @@ function CamadaLayer({ camada }: { camada: CamadaMeta }) {
   const opacity = pref?.fillOpacity ?? 0.25
 
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
     if (layerRef.current) { map.removeLayer(layerRef.current); layerRef.current = null }
     if (!data?.length) return
 

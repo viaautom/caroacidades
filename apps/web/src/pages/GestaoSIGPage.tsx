@@ -1787,7 +1787,15 @@ function WipeDbModal({ onClose }: WipeDbModalProps) {
   )
 }
 
-function TabDesenvolvedor({ onLock }: { onLock: () => void }) {
+function TabDesenvolvedor({
+  onLock,
+  experimentalLayoutEnabled,
+  onExperimentalLayoutChange,
+}: {
+  onLock: () => void
+  experimentalLayoutEnabled: boolean
+  onExperimentalLayoutChange: (enabled: boolean) => void
+}) {
   const qc = useQueryClient()
   const navigate = useNavigate()
   const recentralizar = useMapStore(s => s.recentralizar)
@@ -1833,6 +1841,28 @@ function TabDesenvolvedor({ onLock }: { onLock: () => void }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 1000 }} className="animate-fade-in">
+      {import.meta.env.DEV && (
+        <div style={{ ...card, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+          <div>
+            <h3 style={{ margin: '0 0 4px', fontSize: 16, color: '#1e3a5f', fontWeight: 600 }}>Layout experimental</h3>
+            <p style={{ margin: 0, fontSize: 12, color: '#6b7280' }}>
+              Prévia visual mais sóbria para o sistema inteiro. A escolha fica salva neste navegador de desenvolvimento.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-pressed={experimentalLayoutEnabled}
+            onClick={() => onExperimentalLayoutChange(!experimentalLayoutEnabled)}
+            style={{
+              ...btn(experimentalLayoutEnabled ? '#475569' : '#2563eb'),
+              minWidth: 160,
+            }}
+          >
+            {experimentalLayoutEnabled ? 'Desativar prévia' : 'Ativar prévia'}
+          </button>
+        </div>
+      )}
+
       {/* Linha superior de informações do sistema */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
         <div style={{
@@ -2265,7 +2295,15 @@ const TABS = [
   { id: 'anotacoes', label: '📝 Anotações' },
 ]
 
-export function GestaoSIGPage({ onPreview }: { onPreview?: (p: PerfilKey) => void } = {}) {
+export function GestaoSIGPage({
+  onPreview,
+  experimentalLayoutEnabled = false,
+  onExperimentalLayoutChange = () => {},
+}: {
+  onPreview?: (p: PerfilKey) => void
+  experimentalLayoutEnabled?: boolean
+  onExperimentalLayoutChange?: (enabled: boolean) => void
+} = {}) {
   const [tab, setTab] = useState('camadas')
   const [isDevUnlocked, setIsDevUnlocked] = useState(() => sessionStorage.getItem('sigweb_dev_unlocked') === 'true')
   const [showPasswordModal, setShowPasswordModal] = useState(false)
@@ -2367,7 +2405,13 @@ export function GestaoSIGPage({ onPreview }: { onPreview?: (p: PerfilKey) => voi
         {tab === 'banco'      && <TabBancoDados />}
         {tab === 'usuarios'   && <TabUsuarios onPreview={onPreview} />}
         {tab === 'anotacoes'  && <TabAnotacoes />}
-        {tab === 'desenvolvedor' && isDevUnlocked && <TabDesenvolvedor onLock={handleLock} />}
+        {tab === 'desenvolvedor' && isDevUnlocked && (
+          <TabDesenvolvedor
+            onLock={handleLock}
+            experimentalLayoutEnabled={experimentalLayoutEnabled}
+            onExperimentalLayoutChange={onExperimentalLayoutChange}
+          />
+        )}
       </div>
 
       {showPasswordModal && (

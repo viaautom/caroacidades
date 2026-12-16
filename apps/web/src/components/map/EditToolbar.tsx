@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import '@geoman-io/leaflet-geoman-free'
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css'
-import { useMapStore } from '../../store/map.store'
+import { isMapActive, useMapStore } from '../../store/map.store'
 import { useAuthStore } from '../../store/auth.store'
 import api from '../../lib/api'
 import toast from 'react-hot-toast'
@@ -125,6 +125,7 @@ export function EditToolbar() {
   const { perfil } = useAuthStore()
 
   const [modo, setModo] = useState<Modo>('idle')
+  const [ferramentasParcelasAbertas, setFerramentasParcelasAbertas] = useState(false)
   const [modal, setModal] = useState<ModalData | null>(null)
   const [form, setForm] = useState({ codigo: '', bairroId: '', bairroNome: '', camadaId: '' })
   const [bairros, setBairros] = useState<{ id: string; nome: string; geometry?: any }[]>([])
@@ -157,7 +158,7 @@ export function EditToolbar() {
 
   // Inicializa Geoman uma vez
   useEffect(() => {
-    if (!map || !canEdit) return
+    if (!isMapActive(map) || !canEdit) return
 
     // Tradução PT-BR dos controles de desenho
     ;(map as any).pm.setLang('ptBR', {
@@ -213,7 +214,7 @@ export function EditToolbar() {
   }, [map, canEdit])
 
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
     if (!guidesLayerRef.current) guidesLayerRef.current = L.layerGroup().addTo(map)
     if (!orthogonalLayerRef.current) orthogonalLayerRef.current = L.layerGroup().addTo(map)
     if (!adHocLayerRef.current) adHocLayerRef.current = L.layerGroup().addTo(map)
@@ -229,7 +230,7 @@ export function EditToolbar() {
 
   // Listener de criação de geometria
   useEffect(() => {
-    if (!map || !canEdit) return
+    if (!isMapActive(map) || !canEdit) return
 
     const onCreated = (e: any) => {
       const type = e.shape as string
@@ -279,7 +280,7 @@ export function EditToolbar() {
 
   // Quando muda de modo — configura Geoman
   useEffect(() => {
-    if (!map || !canEdit) return
+    if (!isMapActive(map) || !canEdit) return
 
     ;(map as any).pm.disableDraw()
     removeParcelaLayer()
@@ -309,7 +310,7 @@ export function EditToolbar() {
   }, [modo]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!map || !canEdit) return
+    if (!isMapActive(map) || !canEdit) return
     if (modo !== 'desmembrar' || !selectedParcelaId || desmembrarLinha) return
     carregarParcelaParaEdicao(selectedParcelaId)
   }, [map, canEdit, modo, selectedParcelaId, desmembrarLinha])
@@ -324,6 +325,7 @@ export function EditToolbar() {
   async function carregarParcelaParaEdicao(id: string) {
     try {
       const res = await api.get(`/parcelas/${id}`)
+      if (!isMapActive(map)) return
       if (!res.data.geometry) { toast.error('Parcela sem geometria cadastrada'); setModo('idle'); return }
 
       removeParcelaLayer()
@@ -346,6 +348,7 @@ export function EditToolbar() {
     setDesmembrarLinha(linha)
     try {
       const res = await api.post(`/parcelas/${parcelaId}/desmembrar/preview`, { linhaGeoJSON: linha })
+      if (!isMapActive(map)) return
       setDesmembrarPreview(res.data)
       desenharPartesPreview(res.data.partes, parcelaId, linha)
       toast(`Clique na parte do mapa que deve receber o código ${res.data.novoCodigo}`, { icon: '✂️', duration: 6000 })
@@ -358,6 +361,7 @@ export function EditToolbar() {
   }
 
   function desenharPartesPreview(partes: { geometry: GeoJSON.Polygon; areaM2: number }[], parcelaId: string, linha: GeoJSON.LineString) {
+    if (!isMapActive(map)) return
     removeParcelaLayer()
     desmembrarPartesLayerRef.current?.remove()
     const group = L.featureGroup().addTo(map!)
@@ -635,10 +639,23 @@ export function EditToolbar() {
         flexDirection: 'column',
         gap: 6,
       }}>
-        <p style={{ margin: '0 0 4px', fontSize: 10, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        <button
+          type="button"
+          aria-expanded={ferramentasParcelasAbertas}
+          onClick={() => setFerramentasParcelasAbertas(open => !open)}
+          style={{
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            padding: '7px 10px', border: 'none', borderRadius: 7,
+            background: 'rgba(255,255,255,0.94)', color: '#6b7280',
+            boxShadow: '0 1px 5px rgba(0,0,0,0.15)', cursor: 'pointer',
+            fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em',
+          }}
+        >
           Parcelas
-        </p>
+          <span aria-hidden="true">{ferramentasParcelasAbertas ? '▾' : '▸'}</span>
+        </button>
 
+        {ferramentasParcelasAbertas && <>
         {/* Nova parcela */}
         <BotaoFerramenta
           label="Nova parcela"
@@ -751,6 +768,7 @@ export function EditToolbar() {
             type="button"
           >Limpar ortogonais</button>
         </div>
+        </>}
 
         {multiSelectedParcelas.length >= 2 && !unifyModalOpen && (
           <div style={{

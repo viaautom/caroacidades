@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { useMapStore, BaseLayerId } from '../../store/map.store'
+import { isMapActive, useMapStore, BaseLayerId } from '../../store/map.store'
 import { MVTLayer } from './MVTLayer'
 import { EditToolbar } from './EditToolbar'
 import { LayerControl } from './LayerControl'
@@ -15,6 +15,7 @@ import { BaseLayerSwitcher } from './BaseLayerSwitcher'
 import { BufferToolbar } from './BufferToolbar'
 import { PrintControl } from './PrintControl'
 import { MouseCoordinates } from './MouseCoordinates'
+import { OrtofotoLayer } from './OrtofotoLayer'
 
 // Tile configs. Google Satélite bloqueia por Referer em produção —
 // usa ESRI World Imagery que é público e não requer API key.
@@ -63,14 +64,14 @@ export function SIGMap({ compact = false }: { compact?: boolean } = {}) {
 
   // Executa flyTo pendente assim que o mapa estiver disponível
   useEffect(() => {
-    if (!map || !pendingTarget) return
+    if (!isMapActive(map) || !pendingTarget) return
     flyTo(pendingTarget.lat, pendingTarget.lng, pendingTarget.zoom)
     setPendingTarget(null)
   }, [map, pendingTarget]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Troca o tile base sempre que baseLayer mudar
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
     if (baseTileRef.current) {
       map.removeLayer(baseTileRef.current)
       baseTileRef.current = null
@@ -86,7 +87,7 @@ export function SIGMap({ compact = false }: { compact?: boolean } = {}) {
 
   // Ortomosaico (opcional, via env)
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
     const url = import.meta.env.VITE_ORTOMOSAICO_WMTS_URL
     if (!url) return
     const layer = L.tileLayer(url, { attribution: 'Ortomosaico SIGWEB 2026', maxZoom: 22, opacity: 0.85 })
@@ -101,6 +102,7 @@ export function SIGMap({ compact = false }: { compact?: boolean } = {}) {
         <>
           {!compact && <BaseLayerSwitcher />}
           <MVTLayer />
+          {!compact && <OrtofotoLayer />}
           <BairrosLayer />
           <CamadasVetoriaisLayer />
           <PgvLayer />

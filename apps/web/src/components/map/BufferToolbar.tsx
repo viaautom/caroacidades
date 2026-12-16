@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { useQuery } from '@tanstack/react-query'
 import buffer from '@turf/buffer'
-import { useMapStore } from '../../store/map.store'
+import { isMapActive, useMapStore } from '../../store/map.store'
 import api from '../../lib/api'
 
 type ParcelaGeometry = {
@@ -27,7 +27,7 @@ export function BufferToolbar() {
   })
 
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
     if (!layerRef.current) {
       layerRef.current = L.layerGroup().addTo(map)
     }
@@ -38,7 +38,7 @@ export function BufferToolbar() {
   }, [map])
 
   useEffect(() => {
-    if (!map || !layerRef.current) return
+    if (!isMapActive(map) || !layerRef.current) return
     if (!parcela) return
     layerRef.current.clearLayers()
   }, [parcela, map])
@@ -49,7 +49,7 @@ export function BufferToolbar() {
   }
 
   async function applyBuffer() {
-    if (!map) return
+    if (!isMapActive(map)) return
     if (!selectedParcelaId) {
       setMessage('Selecione uma parcela antes de gerar o buffer.')
       return

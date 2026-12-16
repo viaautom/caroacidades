@@ -45,6 +45,91 @@ input, select, textarea {
   font-family: inherit;
 }
 
+/* Prévia visual conservadora, disponível apenas no ambiente de desenvolvimento. */
+.sigweb-app-shell.layout-experimental {
+  --experimental-canvas: #f2f4f5;
+  --experimental-surface: #ffffff;
+  --experimental-border: #dce2e5;
+  --experimental-text: #33434d;
+  --experimental-brand: #385f73;
+  font-family: Arial, Helvetica, sans-serif !important;
+  color: var(--experimental-text);
+  background: var(--experimental-canvas);
+}
+
+.sigweb-app-shell.layout-experimental > aside {
+  background: #f7f8f8 !important;
+  color: var(--experimental-text) !important;
+  border-right: 1px solid var(--experimental-border);
+}
+
+.sigweb-app-shell.layout-experimental > aside > div:first-child {
+  border-bottom-color: var(--experimental-border) !important;
+}
+
+.sigweb-app-shell.layout-experimental nav a {
+  padding: 9px 14px !important;
+  color: #53636c !important;
+  background: transparent !important;
+  border-left-color: transparent !important;
+  font-size: 13px !important;
+}
+
+.sigweb-app-shell.layout-experimental nav a[aria-current="page"] {
+  color: #28485a !important;
+  background: #e9eef0 !important;
+  border-left-color: var(--experimental-brand) !important;
+  font-weight: 600;
+}
+
+.sigweb-app-shell.layout-experimental > main {
+  background: var(--experimental-canvas);
+}
+
+.sigweb-app-shell.layout-experimental > main > header {
+  background: var(--experimental-surface) !important;
+  border-bottom-color: var(--experimental-border) !important;
+}
+
+.sigweb-app-shell.layout-experimental h1,
+.sigweb-app-shell.layout-experimental h2,
+.sigweb-app-shell.layout-experimental h3 {
+  color: #334b59 !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+}
+
+.sigweb-app-shell.layout-experimental button {
+  box-shadow: none !important;
+}
+
+.sigweb-app-shell.layout-experimental [style*="linear-gradient"] {
+  background-image: none !important;
+  background-color: #edf1f2 !important;
+  border: 1px solid var(--experimental-border) !important;
+  box-shadow: none !important;
+  color: var(--experimental-text) !important;
+}
+
+.sigweb-app-shell.layout-experimental [style*="linear-gradient"] * {
+  color: var(--experimental-text) !important;
+}
+
+.sigweb-app-shell.layout-experimental [style*="box-shadow"] {
+  box-shadow: none !important;
+}
+
+.sigweb-app-shell.layout-experimental [style*="border-radius"] {
+  border-radius: 4px !important;
+}
+
+.sigweb-app-shell.layout-experimental input,
+.sigweb-app-shell.layout-experimental select,
+.sigweb-app-shell.layout-experimental textarea {
+  border-color: #cbd4d8 !important;
+  border-radius: 4px !important;
+}
+
 /* Micro-animações premium */
 @keyframes fadeIn {
   from { opacity: 0; }

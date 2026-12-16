@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
-import { useMapStore } from '../../store/map.store'
+import { isMapActive, useMapStore } from '../../store/map.store'
 import api from '../../lib/api'
 import { ICONE_PATRIMONIO } from '../../lib/patrimonio'
 
@@ -18,7 +18,8 @@ export function PatrimonioLayer() {
   const layerRef = useRef<L.LayerGroup | null>(null)
 
   useEffect(() => {
-    if (!map) return
+    if (!isMapActive(map)) return
+    let cancelled = false
 
     const active = activeLayers.includes('patrimonio')
 
@@ -33,8 +34,9 @@ export function PatrimonioLayer() {
     if (layerRef.current) return
 
     api.get<Patrimonio[]>('/patrimonio').then(res => {
+      if (cancelled || !isMapActive(map)) return
       const itens = (res.data ?? []).filter(p => p.geometry)
-      if (!itens.length || !map) return
+      if (!itens.length) return
 
       const group = L.layerGroup()
 
@@ -70,6 +72,7 @@ export function PatrimonioLayer() {
     })
 
     return () => {
+      cancelled = true
       if (layerRef.current) {
         map.removeLayer(layerRef.current)
         layerRef.current = null
