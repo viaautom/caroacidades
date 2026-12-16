@@ -45,7 +45,7 @@ input, select, textarea {
   font-family: inherit;
 }
 
-/* Temas de layout — selecionáveis na aba Desenvolvedor (apenas em desenvolvimento). */
+/* Temas de layout — selecionáveis na aba Desenvolvedor. */
 .sigweb-app-shell.tema-tecnologico {
   --t-font: 'Inter', system-ui, -apple-system, sans-serif;
   --t-canvas: #eef2f7;

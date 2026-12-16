@@ -210,7 +210,6 @@ export function MainLayout() {
   }
 
   function handleLayoutTemaChange(tema: LayoutTema) {
-    if (!import.meta.env.DEV) return
     localStorage.setItem(LAYOUT_TEMA_KEY, tema)
     window.dispatchEvent(new Event(LAYOUT_TEMA_EVENT))
   }

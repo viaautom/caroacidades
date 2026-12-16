@@ -1842,11 +1842,11 @@ function TabDesenvolvedor({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 1000 }} className="animate-fade-in">
-      {import.meta.env.DEV && (
+      {/* Layout do sistema */}
         <div style={card}>
           <h3 style={{ margin: '0 0 4px', fontSize: 16, color: '#1e3a5f', fontWeight: 600 }}>Layout do sistema</h3>
           <p style={{ margin: '0 0 14px', fontSize: 12, color: '#6b7280' }}>
-            Muda o visual do sistema inteiro. A escolha fica salva neste navegador de desenvolvimento.
+            Muda o visual do sistema inteiro. A escolha fica salva neste navegador.
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
             {LAYOUT_TEMAS.map(t => {
@@ -1875,7 +1875,6 @@ function TabDesenvolvedor({
             })}
           </div>
         </div>
-      )}
 
       {/* Linha superior de informações do sistema */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>

@@ -11,7 +11,6 @@ export const LAYOUT_TEMA_KEY = 'sigweb_layout_tema'
 export const LAYOUT_TEMA_EVENT = 'sigweb-layout-tema-change'
 
 export function lerLayoutTema(): LayoutTema {
-  if (!import.meta.env.DEV) return 'padrao'
   const salvo = localStorage.getItem(LAYOUT_TEMA_KEY)
   return LAYOUT_TEMAS.some(t => t.id === salvo) ? salvo as LayoutTema : 'padrao'
 }
