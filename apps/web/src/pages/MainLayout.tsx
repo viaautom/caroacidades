@@ -9,6 +9,7 @@ import { GestaoSIGPage } from './GestaoSIGPage'
 import api from '../lib/api'
 import toast from 'react-hot-toast'
 import { useMapStore } from '../store/map.store'
+import { LAYOUT_TEMA_EVENT, LAYOUT_TEMA_KEY, lerLayoutTema, type LayoutTema } from '../lib/layoutTemas'
 
 const NAV_ITEMS = [
   { path: '/mapa',       label: 'Mapa',                  moduloId: 'mapa' },
@@ -36,8 +37,6 @@ const PERFIL_LABEL: Record<string, string> = {
   DESENVOLVEDOR: 'Desenvolvedor', ADMIN: 'Administrador', FISCAL_TRIBUTARIO: 'Fiscal Tributário',
   SETOR_PROJETOS: 'Setor de Projetos', FISCAL_CAMPO: 'Fiscal de Campo', CIDADAO: 'Cidadão',
 }
-
-const LAYOUT_EXPERIMENTAL_KEY = 'sigweb_layout_experimental'
 
 type Notificacao = {
   id: string
@@ -143,18 +142,14 @@ export function MainLayout() {
   const isMobile = useIsMobile()
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 768)
   const [painelAberto, setPainelAberto] = useState(false)
-  const [layoutExperimental, setLayoutExperimental] = useState(
-    () => import.meta.env.DEV && localStorage.getItem(LAYOUT_EXPERIMENTAL_KEY) === 'true'
-  )
+  const [layoutTema, setLayoutTema] = useState<LayoutTema>(lerLayoutTema)
 
   useEffect(() => {
-    const syncLayout = () => {
-      setLayoutExperimental(import.meta.env.DEV && localStorage.getItem(LAYOUT_EXPERIMENTAL_KEY) === 'true')
-    }
-    window.addEventListener('sigweb-layout-experimental-change', syncLayout)
+    const syncLayout = () => setLayoutTema(lerLayoutTema())
+    window.addEventListener(LAYOUT_TEMA_EVENT, syncLayout)
     window.addEventListener('storage', syncLayout)
     return () => {
-      window.removeEventListener('sigweb-layout-experimental-change', syncLayout)
+      window.removeEventListener(LAYOUT_TEMA_EVENT, syncLayout)
       window.removeEventListener('storage', syncLayout)
     }
   }, [])
@@ -214,14 +209,14 @@ export function MainLayout() {
     if (isMobile) setSidebarOpen(false)
   }
 
-  function handleExperimentalLayoutChange(enabled: boolean) {
+  function handleLayoutTemaChange(tema: LayoutTema) {
     if (!import.meta.env.DEV) return
-    localStorage.setItem(LAYOUT_EXPERIMENTAL_KEY, String(enabled))
-    window.dispatchEvent(new Event('sigweb-layout-experimental-change'))
+    localStorage.setItem(LAYOUT_TEMA_KEY, tema)
+    window.dispatchEvent(new Event(LAYOUT_TEMA_EVENT))
   }
 
   return (
-    <div className={`sigweb-app-shell${layoutExperimental ? ' layout-experimental' : ''}`}
+    <div className={`sigweb-app-shell${layoutTema !== 'padrao' ? ` tema-custom tema-${layoutTema}` : ''}`}
       style={{ display: 'flex', height: '100vh', overflow: 'hidden', fontFamily: 'system-ui, sans-serif' }}>
       {isMobile && sidebarOpen && (
         <div onClick={() => setSidebarOpen(false)}
@@ -267,7 +262,8 @@ export function MainLayout() {
         {/* Navegação */}
         <nav style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
           {visibleItems.map(item => (
-            <Link key={item.path} to={item.path} onClick={handleNavClick} style={{
+            <Link key={item.path} to={item.path} onClick={handleNavClick}
+              aria-current={location.pathname.startsWith(item.path) ? 'page' : undefined} style={{
               display: 'block', padding: '11px 16px', fontSize: 14,
               color: location.pathname.startsWith(item.path) ? '#1d4ed8' : '#334e68',
               textDecoration: 'none',
@@ -354,8 +350,8 @@ export function MainLayout() {
             <div style={{ flex: 1, overflow: 'hidden' }}>
               <GestaoSIGPage
                 onPreview={(p: PerfilKey) => { setPreviewPerfil(p); setPainelAberto(false) }}
-                experimentalLayoutEnabled={layoutExperimental}
-                onExperimentalLayoutChange={handleExperimentalLayoutChange}
+                layoutTema={layoutTema}
+                onLayoutTemaChange={handleLayoutTemaChange}
               />
             </div>
           </div>

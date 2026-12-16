@@ -10,6 +10,7 @@ import api from '../lib/api'
 import { useAuthStore } from '../store/auth.store'
 import { supabase, STORAGE_BUCKET } from '../lib/supabase'
 import toast from 'react-hot-toast'
+import { LAYOUT_TEMAS, type LayoutTema } from '../lib/layoutTemas'
 
 import { ParcelasViewer } from '../components/ParcelasViewer'
 
@@ -1789,12 +1790,12 @@ function WipeDbModal({ onClose }: WipeDbModalProps) {
 
 function TabDesenvolvedor({
   onLock,
-  experimentalLayoutEnabled,
-  onExperimentalLayoutChange,
+  layoutTema,
+  onLayoutTemaChange,
 }: {
   onLock: () => void
-  experimentalLayoutEnabled: boolean
-  onExperimentalLayoutChange: (enabled: boolean) => void
+  layoutTema: LayoutTema
+  onLayoutTemaChange: (tema: LayoutTema) => void
 }) {
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -1842,24 +1843,37 @@ function TabDesenvolvedor({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24, maxWidth: 1000 }} className="animate-fade-in">
       {import.meta.env.DEV && (
-        <div style={{ ...card, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-          <div>
-            <h3 style={{ margin: '0 0 4px', fontSize: 16, color: '#1e3a5f', fontWeight: 600 }}>Layout experimental</h3>
-            <p style={{ margin: 0, fontSize: 12, color: '#6b7280' }}>
-              Prévia visual mais sóbria para o sistema inteiro. A escolha fica salva neste navegador de desenvolvimento.
-            </p>
+        <div style={card}>
+          <h3 style={{ margin: '0 0 4px', fontSize: 16, color: '#1e3a5f', fontWeight: 600 }}>Layout do sistema</h3>
+          <p style={{ margin: '0 0 14px', fontSize: 12, color: '#6b7280' }}>
+            Muda o visual do sistema inteiro. A escolha fica salva neste navegador de desenvolvimento.
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+            {LAYOUT_TEMAS.map(t => {
+              const ativo = layoutTema === t.id
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={ativo}
+                  onClick={() => onLayoutTemaChange(t.id)}
+                  style={{
+                    textAlign: 'left', padding: 12, borderRadius: 8, cursor: 'pointer',
+                    background: ativo ? '#eff6ff' : 'white',
+                    border: ativo ? '2px solid #2563eb' : '1px solid #e5e7eb',
+                  }}
+                >
+                  <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
+                    {t.cores.map(c => (
+                      <span key={c} style={{ width: 22, height: 14, background: c, border: '1px solid #d1d5db' }} />
+                    ))}
+                  </div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#111827' }}>{t.label}{ativo ? ' ✓' : ''}</div>
+                  <div style={{ fontSize: 11, color: '#6b7280', marginTop: 2 }}>{t.descricao}</div>
+                </button>
+              )
+            })}
           </div>
-          <button
-            type="button"
-            aria-pressed={experimentalLayoutEnabled}
-            onClick={() => onExperimentalLayoutChange(!experimentalLayoutEnabled)}
-            style={{
-              ...btn(experimentalLayoutEnabled ? '#475569' : '#2563eb'),
-              minWidth: 160,
-            }}
-          >
-            {experimentalLayoutEnabled ? 'Desativar prévia' : 'Ativar prévia'}
-          </button>
         </div>
       )}
 
@@ -2297,12 +2311,12 @@ const TABS = [
 
 export function GestaoSIGPage({
   onPreview,
-  experimentalLayoutEnabled = false,
-  onExperimentalLayoutChange = () => {},
+  layoutTema = 'padrao',
+  onLayoutTemaChange = () => {},
 }: {
   onPreview?: (p: PerfilKey) => void
-  experimentalLayoutEnabled?: boolean
-  onExperimentalLayoutChange?: (enabled: boolean) => void
+  layoutTema?: LayoutTema
+  onLayoutTemaChange?: (tema: LayoutTema) => void
 } = {}) {
   const [tab, setTab] = useState('camadas')
   const [isDevUnlocked, setIsDevUnlocked] = useState(() => sessionStorage.getItem('sigweb_dev_unlocked') === 'true')
@@ -2408,8 +2422,8 @@ export function GestaoSIGPage({
         {tab === 'desenvolvedor' && isDevUnlocked && (
           <TabDesenvolvedor
             onLock={handleLock}
-            experimentalLayoutEnabled={experimentalLayoutEnabled}
-            onExperimentalLayoutChange={onExperimentalLayoutChange}
+            layoutTema={layoutTema}
+            onLayoutTemaChange={onLayoutTemaChange}
           />
         )}
       </div>

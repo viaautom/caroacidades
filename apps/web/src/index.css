@@ -45,89 +45,189 @@ input, select, textarea {
   font-family: inherit;
 }
 
-/* Prévia visual conservadora, disponível apenas no ambiente de desenvolvimento. */
-.sigweb-app-shell.layout-experimental {
-  --experimental-canvas: #f2f4f5;
-  --experimental-surface: #ffffff;
-  --experimental-border: #dce2e5;
-  --experimental-text: #33434d;
-  --experimental-brand: #385f73;
-  font-family: Arial, Helvetica, sans-serif !important;
-  color: var(--experimental-text);
-  background: var(--experimental-canvas);
+/* Temas de layout — selecionáveis na aba Desenvolvedor (apenas em desenvolvimento). */
+.sigweb-app-shell.tema-tecnologico {
+  --t-font: 'Inter', system-ui, -apple-system, sans-serif;
+  --t-canvas: #eef2f7;
+  --t-surface: #ffffff;
+  --t-border: #dbe3ee;
+  --t-text: #1e293b;
+  --t-heading: #0f172a;
+  --t-brand: #0891b2;
+  --t-sidebar-bg: linear-gradient(180deg, #0b1220 0%, #111a2e 100%);
+  --t-sidebar-text: #cbd5e1;
+  --t-sidebar-border: #1e293b;
+  --t-logo-bg: #f8fafc;
+  --t-nav-active-bg: rgba(6, 182, 212, 0.14);
+  --t-nav-active-text: #67e8f9;
+  --t-nav-active-border: #06b6d4;
+  --t-header-bg: #ffffff;
+  --t-header-border: #06b6d4;
+  --t-radius: 10px;
+  --t-input-border: #cbd5e1;
 }
 
-.sigweb-app-shell.layout-experimental > aside {
-  background: #f7f8f8 !important;
-  color: var(--experimental-text) !important;
-  border-right: 1px solid var(--experimental-border);
+.sigweb-app-shell.tema-governo {
+  --t-font: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --t-canvas: #f8f8f8;
+  --t-surface: #ffffff;
+  --t-border: #dcdcdc;
+  --t-text: #333333;
+  --t-heading: #1351b4;
+  --t-brand: #1351b4;
+  --t-sidebar-bg: #ffffff;
+  --t-sidebar-text: #333333;
+  --t-sidebar-border: #dcdcdc;
+  --t-logo-bg: #ffffff;
+  --t-nav-active-bg: #dbe8fb;
+  --t-nav-active-text: #1351b4;
+  --t-nav-active-border: #1351b4;
+  --t-header-bg: #ffffff;
+  --t-header-border: #dcdcdc;
+  --t-radius: 6px;
+  --t-input-border: #888888;
 }
 
-.sigweb-app-shell.layout-experimental > aside > div:first-child {
-  border-bottom-color: var(--experimental-border) !important;
+.sigweb-app-shell.tema-receita {
+  --t-font: Verdana, Tahoma, Arial, sans-serif;
+  --t-canvas: #e6e6e6;
+  --t-surface: #ffffff;
+  --t-border: #b5b5b5;
+  --t-text: #222222;
+  --t-heading: #0c326f;
+  --t-brand: #0c326f;
+  --t-sidebar-bg: #f2f2f2;
+  --t-sidebar-text: #222222;
+  --t-sidebar-border: #b5b5b5;
+  --t-logo-bg: #ffffff;
+  --t-nav-active-bg: #0c326f;
+  --t-nav-active-text: #ffffff;
+  --t-nav-active-border: #f5a800;
+  --t-header-bg: #0c326f;
+  --t-header-border: #f5a800;
+  --t-radius: 2px;
+  --t-input-border: #999999;
 }
 
-.sigweb-app-shell.layout-experimental nav a {
-  padding: 9px 14px !important;
-  color: #53636c !important;
+.sigweb-app-shell.tema-custom {
+  font-family: var(--t-font) !important;
+  color: var(--t-text);
+  background: var(--t-canvas);
+}
+
+.sigweb-app-shell.tema-custom > aside {
+  background: var(--t-sidebar-bg) !important;
+  color: var(--t-sidebar-text) !important;
+  border-right: 1px solid var(--t-sidebar-border);
+}
+
+.sigweb-app-shell.tema-custom > aside > div:first-child {
+  background: var(--t-logo-bg);
+  border-bottom-color: var(--t-sidebar-border) !important;
+}
+
+.sigweb-app-shell.tema-custom > aside > div:last-child {
+  border-top-color: var(--t-sidebar-border) !important;
+}
+
+.sigweb-app-shell.tema-custom nav a {
+  color: var(--t-sidebar-text) !important;
   background: transparent !important;
   border-left-color: transparent !important;
-  font-size: 13px !important;
 }
 
-.sigweb-app-shell.layout-experimental nav a[aria-current="page"] {
-  color: #28485a !important;
-  background: #e9eef0 !important;
-  border-left-color: var(--experimental-brand) !important;
+.sigweb-app-shell.tema-custom nav a:hover {
+  background: var(--t-nav-active-bg) !important;
+}
+
+.sigweb-app-shell.tema-custom nav a[aria-current="page"] {
+  color: var(--t-nav-active-text) !important;
+  background: var(--t-nav-active-bg) !important;
+  border-left-color: var(--t-nav-active-border) !important;
   font-weight: 600;
 }
 
-.sigweb-app-shell.layout-experimental > main {
-  background: var(--experimental-canvas);
+.sigweb-app-shell.tema-custom > main {
+  background: var(--t-canvas);
 }
 
-.sigweb-app-shell.layout-experimental > main > header {
-  background: var(--experimental-surface) !important;
-  border-bottom-color: var(--experimental-border) !important;
+.sigweb-app-shell.tema-custom > main > header {
+  background: var(--t-header-bg) !important;
+  border-bottom: 2px solid var(--t-header-border) !important;
 }
 
-.sigweb-app-shell.layout-experimental h1,
-.sigweb-app-shell.layout-experimental h2,
-.sigweb-app-shell.layout-experimental h3 {
-  color: #334b59 !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.01em;
+.sigweb-app-shell.tema-custom h1,
+.sigweb-app-shell.tema-custom h2,
+.sigweb-app-shell.tema-custom h3 {
+  color: var(--t-heading) !important;
 }
 
-.sigweb-app-shell.layout-experimental button {
+/* Cor principal (#1e3a5f, usada inline no sistema) passa a seguir o tema */
+.sigweb-app-shell.tema-custom [style*="background: rgb(30, 58, 95)"] {
+  background: var(--t-brand) !important;
+}
+
+.sigweb-app-shell.tema-custom [style*="border-radius"]:not([style*="50%"]) {
+  border-radius: var(--t-radius) !important;
+}
+
+.sigweb-app-shell.tema-custom input,
+.sigweb-app-shell.tema-custom select,
+.sigweb-app-shell.tema-custom textarea {
+  border-color: var(--t-input-border) !important;
+  border-radius: var(--t-radius) !important;
+}
+
+/* Tecnológico: brilho nos destaques */
+.sigweb-app-shell.tema-tecnologico nav a {
+  margin: 2px 8px;
+  border-left: none !important;
+  border-radius: 8px;
+}
+
+.sigweb-app-shell.tema-tecnologico nav a[aria-current="page"] {
+  box-shadow: inset 3px 0 0 #06b6d4, 0 0 18px rgba(6, 182, 212, 0.18);
+}
+
+.sigweb-app-shell.tema-tecnologico input:focus,
+.sigweb-app-shell.tema-tecnologico select:focus,
+.sigweb-app-shell.tema-tecnologico textarea:focus {
+  outline: none;
+  border-color: #06b6d4 !important;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2);
+}
+
+/* Governo: faixa institucional no topo do cabeçalho */
+.sigweb-app-shell.tema-governo > main > header {
+  background:
+    linear-gradient(90deg, #168821 0 33%, #ffcd07 33% 66%, #1351b4 66% 100%) top / 100% 4px no-repeat,
+    #ffffff !important;
+  padding-top: 4px !important;
+}
+
+.sigweb-app-shell.tema-governo nav a {
+  font-size: 14px !important;
+}
+
+/* Receita: cabeçalho azul-escuro, menu denso em caixas cinzas */
+.sigweb-app-shell.tema-receita {
+  font-size: 12px;
+}
+
+.sigweb-app-shell.tema-receita > main > header,
+.sigweb-app-shell.tema-receita > main > header span,
+.sigweb-app-shell.tema-receita > main > header > button {
+  color: #ffffff !important;
+}
+
+.sigweb-app-shell.tema-receita nav a {
+  padding: 7px 12px !important;
+  font-size: 12px !important;
+  border-bottom: 1px solid #d4d4d4;
+}
+
+.sigweb-app-shell.tema-receita button {
   box-shadow: none !important;
-}
-
-.sigweb-app-shell.layout-experimental [style*="linear-gradient"] {
-  background-image: none !important;
-  background-color: #edf1f2 !important;
-  border: 1px solid var(--experimental-border) !important;
-  box-shadow: none !important;
-  color: var(--experimental-text) !important;
-}
-
-.sigweb-app-shell.layout-experimental [style*="linear-gradient"] * {
-  color: var(--experimental-text) !important;
-}
-
-.sigweb-app-shell.layout-experimental [style*="box-shadow"] {
-  box-shadow: none !important;
-}
-
-.sigweb-app-shell.layout-experimental [style*="border-radius"] {
-  border-radius: 4px !important;
-}
-
-.sigweb-app-shell.layout-experimental input,
-.sigweb-app-shell.layout-experimental select,
-.sigweb-app-shell.layout-experimental textarea {
-  border-color: #cbd4d8 !important;
-  border-radius: 4px !important;
 }
 
 /* Micro-animações premium */

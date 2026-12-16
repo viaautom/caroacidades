@@ -625,6 +625,11 @@ export function EditToolbar() {
     }
   }
 
+  // Fecha o painel de ferramentas assim que uma ferramenta é escolhida
+  useEffect(() => {
+    if (modo !== 'idle' || xyModalOpen || azimuteModalOpen || espelharModalOpen) setFerramentasParcelasAbertas(false)
+  }, [modo, xyModalOpen, azimuteModalOpen, espelharModalOpen])
+
   if (!canEdit) return null
 
   return (
@@ -651,11 +656,23 @@ export function EditToolbar() {
             fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em',
           }}
         >
-          Parcelas
-          <span aria-hidden="true">{ferramentasParcelasAbertas ? '▾' : '▸'}</span>
+          <span>
+            Parcelas
+            {modo !== 'idle' && (
+              <span style={{ marginLeft: 6, color: '#1d4ed8', textTransform: 'none', letterSpacing: 0 }}>
+                · {MODO_LABEL[modo]}
+              </span>
+            )}
+          </span>
+          <span aria-hidden="true" style={{ marginLeft: 8 }}>{ferramentasParcelasAbertas ? '◂' : '▸'}</span>
         </button>
 
-        {ferramentasParcelasAbertas && <>
+        {ferramentasParcelasAbertas && <div style={{
+          position: 'absolute', top: 0, left: 'calc(100% + 8px)',
+          display: 'grid', gridTemplateColumns: 'repeat(2, 150px)', gap: 6,
+          padding: 8, borderRadius: 10, background: 'rgba(255,255,255,0.96)',
+          boxShadow: '0 4px 16px rgba(0,0,0,0.2)',
+        }}>
         {/* Nova parcela */}
         <BotaoFerramenta
           label="Nova parcela"
@@ -756,7 +773,7 @@ export function EditToolbar() {
           disabled={!selectedParcelaId || salvando}
         />
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 6 }}>
           <button
             onClick={clearGuideLines}
             style={{ ...buttonSmallStyle, background: '#eff6ff', color: '#1d4ed8' }}
@@ -768,7 +785,7 @@ export function EditToolbar() {
             type="button"
           >Limpar ortogonais</button>
         </div>
-        </>}
+        </div>}
 
         {multiSelectedParcelas.length >= 2 && !unifyModalOpen && (
           <div style={{
@@ -1087,6 +1104,11 @@ export function EditToolbar() {
       )}
     </>
   )
+}
+
+const MODO_LABEL: Record<Exclude<Modo, 'idle'>, string> = {
+  nova: 'Nova parcela', desmembrar: 'Desmembrar', unificar: 'Unificar', guias: 'Linha guia',
+  ortogonal: 'Ortogonal', clonar: 'Clonar', espelhar: 'Espelhar',
 }
 
 function BotaoFerramenta({
